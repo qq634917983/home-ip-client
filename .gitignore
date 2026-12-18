@@ -1,0 +1,5 @@
+.DS_Store
+dist/
+tools/fnpack
+tools/fnpack.exe
+__pycache__/

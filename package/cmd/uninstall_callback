@@ -1,0 +1,9 @@
+#!/bin/bash
+
+### 卸载完成后执行：按向导选择决定是否删除运行数据。
+
+if [ "${wizard_data_action:-keep}" = "delete" ]; then
+    rm -rf "${TRIM_PKGVAR:?}/data" "${TRIM_PKGVAR:?}/log" "${TRIM_PKGVAR:?}/info.log" "${TRIM_PKGVAR:?}/status.json"
+fi
+
+exit 0

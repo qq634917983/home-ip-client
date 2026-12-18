@@ -1,0 +1,55 @@
+#!/bin/bash
+
+### 安装向导结束后执行：把向导输入写入应用配置，供 cmd/main 启动时读取。
+
+set -u
+
+CONFIG_DIR="${TRIM_PKGETC:?}"
+CONFIG_FILE="${CONFIG_DIR}/client.conf"
+
+server_url="${wizard_server_url:-}"
+device_name="${wizard_device_name:-fnos}"
+password="${wizard_password:-}"
+interval="${wizard_interval:-5}"
+
+# 向导值以字符串到达，此处再次校验（官方要求）
+case "${server_url}" in
+    http://*|https://*) ;;
+    *) server_url="" ;;
+esac
+case "${device_name}" in
+    *[!A-Za-z0-9_-]*|"") device_name="fnos" ;;
+esac
+case "${interval}" in
+    ''|*[!0-9]*) interval=5 ;;
+    *)
+        if [ "${interval}" -lt 1 ] || [ "${interval}" -gt 999 ]; then
+            interval=5
+        fi
+        ;;
+esac
+
+if [ -z "${server_url}" ] || [ -z "${password}" ]; then
+    msg="服务端地址或访问密码无效，请重新安装并填写完整"
+    mkdir -p "${TRIM_PKGVAR:-/tmp}" 2>/dev/null
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - ${msg}" >> "${TRIM_PKGVAR:-/tmp}/info.log"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "${msg}" > "${TRIM_TEMP_LOGFILE}"
+    fi
+    exit 1
+fi
+
+shq() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+mkdir -p "${CONFIG_DIR}"
+{
+    printf 'SERVER_URL=%s\n' "$(shq "${server_url}")"
+    printf 'DEVICE_NAME=%s\n' "$(shq "${device_name}")"
+    printf 'PASSWORD=%s\n' "$(shq "${password}")"
+    printf 'INTERVAL=%s\n' "${interval}"
+} > "${CONFIG_FILE}"
+chmod 600 "${CONFIG_FILE}"
+
+exit 0

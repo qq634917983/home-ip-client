@@ -1,0 +1,49 @@
+[
+  {
+    "stepTitle": "连接服务端",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "服务端是部署在 Cloudflare 上的 HOME.IP（https://github.com/qq634917983/home-ip）。客户端只上报设备名称与 MAC，公网 IP 由服务端从 CF-Connecting-IP 读取，无需在客户端填写。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_server_url",
+        "label": "服务端地址",
+        "initValue": "",
+        "rules": [
+          { "required": true, "message": "请输入服务端地址，例如 https://home-ip.example.com" },
+          { "pattern": "^https?://[^\\s]+$", "message": "地址须以 http:// 或 https:// 开头" }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_device_name",
+        "label": "设备名称",
+        "initValue": "fnos",
+        "rules": [
+          { "required": true, "message": "请输入设备名称" },
+          { "pattern": "^[A-Za-z0-9_-]{1,64}$", "message": "设备名称只能包含字母、数字、下划线与连字符，最长 64 个字符" }
+        ]
+      },
+      {
+        "type": "password",
+        "field": "wizard_password",
+        "label": "访问密码",
+        "rules": [
+          { "required": true, "message": "请输入访问密码（与主页登录密码一致）" }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_interval",
+        "label": "上报间隔（分钟）",
+        "initValue": "5",
+        "rules": [
+          { "required": true, "message": "请输入上报间隔" },
+          { "pattern": "^[1-9][0-9]{0,2}$", "message": "上报间隔须为 1-999 的整数（分钟）" }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,106 @@
+#!/bin/bash
+
+LOG_FILE="${TRIM_PKGVAR}/info.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+DAEMON="${TRIM_APPDEST}/server/home-ip-client.sh"
+CONFIG_FILE="${TRIM_PKGETC}/client.conf"
+
+log_msg() {
+    mkdir -p "${TRIM_PKGVAR}" 2>/dev/null
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${LOG_FILE}"
+}
+
+report_error() {
+    log_msg "$1"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE}"
+    fi
+}
+
+read_pid() {
+    [ -r "${PID_FILE}" ] || return 1
+    pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+    case "${pid}" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    printf '%s' "${pid}"
+}
+
+is_running() {
+    pid=$(read_pid) || return 1
+    kill -0 "${pid}" 2>/dev/null
+}
+
+start_app() {
+    if is_running; then
+        return 0
+    fi
+
+    if [ ! -f "${DAEMON}" ]; then
+        report_error "应用文件缺失：${DAEMON}"
+        return 1
+    fi
+    if [ ! -f "${CONFIG_FILE}" ]; then
+        report_error "配置文件缺失：${CONFIG_FILE}，请通过应用设置补全服务端地址与访问密码"
+        return 1
+    fi
+
+    mkdir -p "${TRIM_PKGVAR}" 2>/dev/null
+    log_msg "启动客户端守护进程"
+    bash "${DAEMON}" >> "${LOG_FILE}" 2>&1 &
+    printf '%s' "$!" > "${PID_FILE}"
+
+    count=0
+    while [ "${count}" -lt 10 ]; do
+        if is_running; then
+            return 0
+        fi
+        sleep 1
+        count=$((count + 1))
+    done
+
+    report_error "守护进程启动失败，请查看 ${LOG_FILE}"
+    return 1
+}
+
+stop_app() {
+    if ! is_running; then
+        rm -f "${PID_FILE}"
+        return 0
+    fi
+
+    pid=$(read_pid)
+    log_msg "停止客户端守护进程（PID ${pid}）"
+    kill -TERM "${pid}" 2>>"${LOG_FILE}" || true
+
+    count=0
+    while kill -0 "${pid}" 2>/dev/null && [ "${count}" -lt 10 ]; do
+        sleep 1
+        count=$((count + 1))
+    done
+
+    if kill -0 "${pid}" 2>/dev/null; then
+        kill -KILL "${pid}" 2>>"${LOG_FILE}" || true
+    fi
+    rm -f "${PID_FILE}"
+    return 0
+}
+
+case "${1:-}" in
+    start)
+        start_app
+        ;;
+    stop)
+        stop_app
+        ;;
+    status)
+        if is_running; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        report_error "未知应用命令：${1:-<空>}"
+        exit 1
+        ;;
+esac

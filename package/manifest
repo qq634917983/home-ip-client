@@ -1,0 +1,12 @@
+appname               = home-ip-client
+version               = 1.0.0
+display_name          = HOME.IP 客户端
+desc                  = 定期向 Cloudflare 上的 HOME.IP 服务端上报本机公网 IP，供 Clash Verge 订阅使用。
+platform              = all
+source                = thirdparty
+maintainer            = qq634917983
+maintainer_url        = https://github.com/qq634917983/home-ip-client
+distributor           = qq634917983
+distributor_url       = https://github.com/qq634917983/home-ip-client
+os_min_version        = 1.1.0
+ctl_stop              = true
